@@ -1,0 +1,128 @@
+-- Made by - Leah's daddy - Azzy
+-- Fixed E-Dash Script for Evade
+-- Press V to Start/Stop Emote Dash (G → 2)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local player = Players.LocalPlayer
+
+local autoFarmEnabled = true
+local isDashing = false
+
+-- Settings (Fixed according to your feedback)
+local NORMAL_WALK_SPEED = 35
+local DASH_WALK_SPEED = 75      -- Increased speed during dash
+local JUMP_POWER = 50           -- Normal jump (not increased)
+
+StarterGui:SetCore("SendNotification", {
+    Title = "Azzy's Evade Script",
+    Text = "Fixed E-Dash!\nHigher dash speed | Normal jump\nPress V to toggle",
+    Duration = 8
+})
+
+print("✅ Fixed E-Dash script loaded! Press V to start/stop dash")
+
+-- Main loop
+RunService.Heartbeat:Connect(function()
+    local char = player.Character
+    if not char then return end
+    local humanoid = char:FindFirstChild("Humanoid")
+    if not humanoid then return end
+
+    -- Normal speed when not dashing
+    if autoFarmEnabled and not isDashing then
+        humanoid.WalkSpeed = NORMAL_WALK_SPEED
+        humanoid.JumpPower = JUMP_POWER
+    end
+
+    -- Auto revive
+    if humanoid.Health <= 0 or humanoid:GetState() == Enum.HumanoidStateType.Dead then
+        task.wait(0.5)
+        humanoid:ChangeState(Enum.HumanoidStateType.Running)
+    end
+
+    -- Auto BHop + high speed ONLY during dash
+    if isDashing then
+        humanoid.WalkSpeed = DASH_WALK_SPEED
+        
+        if humanoid:GetState() == Enum.HumanoidStateType.Landed or 
+           humanoid:GetState() == Enum.HumanoidStateType.Running then
+            task.spawn(function()
+                task.wait(0.035)
+                if humanoid.Health > 0 then
+                    humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end)
+        end
+    end
+end)
+
+-- V Key = Toggle E-Dash
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode ~= Enum.KeyCode.V then return end
+
+    isDashing = not isDashing
+
+    local char = player.Character
+    if not char then isDashing = false; return end
+    local humanoid = char:FindFirstChild("Humanoid")
+    if not humanoid then isDashing = false; return end
+
+    if isDashing then
+        -- START DASH
+        StarterGui:SetCore("SendNotification", {
+            Title = "E-Dash",
+            Text = "Emote Dash STARTED (High Speed)",
+            Duration = 3
+        })
+
+        -- Open G emote wheel
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.G, false, game)
+        task.wait(0.1)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.G, false, game)
+
+        -- Press 2 for emote
+        task.wait(0.12)
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
+        task.wait(0.06)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
+
+        -- Hold Crouch (Ctrl)
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.LeftControl, false, game)
+
+    else
+        -- STOP DASH
+        StarterGui:SetCore("SendNotification", {
+            Title = "E-Dash",
+            Text = "Emote Dash STOPPED",
+            Duration = 3
+        })
+
+        -- Release crouch
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.LeftControl, false, game)
+
+        if humanoid then
+            humanoid.WalkSpeed = NORMAL_WALK_SPEED
+        end
+    end
+end)
+
+-- RightShift = Toggle normal speed
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        autoFarmEnabled = not autoFarmEnabled
+        StarterGui:SetCore("SendNotification", {
+            Title = "Azzy's Script",
+            Text = autoFarmEnabled and "✅w Normal Speed ON" or "❌ Normal Speed OFF",
+            Duration = 3
+        })
+    end
+end)
+
+print("Tip: Press V while moving forward for best dash distance.")
